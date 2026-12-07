@@ -4,6 +4,7 @@ from .adapters.embeddings import BGEM3QueryEmbedder
 from .adapters.llm import OpenAIChatModel
 from .adapters.supabase import SupabaseMovieRepository
 from .errors import ConfigurationError, ModelUnavailable
+from .rag.answer import ChatReplyWriter
 from .rag.pipeline import RecommendationEngine
 from .rag.retrieval import MovieRetriever
 from .settings import LLMSettings, RetrievalSettings
@@ -37,6 +38,7 @@ def create_engine(settings: RetrievalSettings | None = None,
         return RecommendationEngine(
             llm=llm, embedder=retriever.embedder, repository=retriever.repository,
             candidate_limit=settings.candidate_limit, closers=(retriever.close, llm.close),
+            reply_writer=ChatReplyWriter(llm),
         )
     except Exception as exc:
         if llm is not None:

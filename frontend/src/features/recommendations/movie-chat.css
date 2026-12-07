@@ -104,7 +104,15 @@
 .chat-assistant-label svg {
   color: #496a57;
 }
-.chat-result-label,
+.chat-answer {
+  margin: 9px 0 14px;
+  max-width: 65ch;
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.6;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
 .chat-notice p {
   margin: 8px 0 10px;
   color: #5a6b60;
