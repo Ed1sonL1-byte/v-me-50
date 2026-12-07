@@ -5,10 +5,16 @@ export const recommendationSchema = z.object({
   title: z.string().min(1),
   year: z.number().int().nullable(),
   genres: z.array(z.string()),
+  actors: z.array(z.string()).optional(),
+  directors: z.array(z.string()).optional(),
   explanation: z.string().min(1),
   evidence: z.string().min(1),
   evidence_quote: z.string().min(1),
   source_url: z.string().nullable(),
+  poster_url: z.string().nullable().optional(),
+  matched_metadata: z
+    .array(z.object({ field: z.string(), value: z.string() }))
+    .optional(),
 });
 
 export const responseSchema = z.object({
@@ -29,6 +35,39 @@ export const sessionSchema = z.object({
     .nullable(),
 });
 
+const intentSchema = z.object({
+  reference_title: z.string().nullable(),
+  reference_year: z.number().nullable(),
+  semantic_query: z.string(),
+  hard_filters: z.object({
+    min_year: z.number().nullable(),
+    max_year: z.number().nullable(),
+    max_runtime_minutes: z.number().nullable(),
+    excluded_genres: z.array(z.string()),
+  }),
+  people: z.array(
+    z.object({
+      name: z.string(),
+      role: z.enum(["director", "actor", "either"]),
+    }),
+  ),
+  soft_preferences: z.object({
+    prefer: z.array(z.string()),
+    avoid: z.array(z.string()),
+  }),
+});
+
+export const chatResponseSchema = responseSchema.extend({
+  session_id: z.uuid(),
+  intent: intentSchema,
+});
+
+export type ChatRequest = { turn_id: string; session_id?: string } & (
+  | { action: "refine"; message: string }
+  | { action: "next_batch"; session_id: string }
+);
+export type ChatResponse = z.infer<typeof chatResponseSchema>;
+export type MovieIntent = z.infer<typeof intentSchema>;
 export type Recommendation = z.infer<typeof recommendationSchema>;
 export type RecommendationResponse = z.infer<typeof responseSchema>;
 export type ReferenceCandidate = z.infer<typeof candidateSchema>;

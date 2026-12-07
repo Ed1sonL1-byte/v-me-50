@@ -4,11 +4,13 @@ The full import is complete: all 92,374 cleaned records and matching 1024-dimens
 
 `scripts/prepare_movie_import.py` downloads the pinned CSV, ID array, and dense vector array, verifies their alignment, and prepares ignored JSON batches under `data/import_batches/`. Each row keeps its source ID and revision. The import uses entire movie plots. Changing to plot chunks requires new embeddings for each chunk.
 
-The database schema is in `sql/001_movies.sql`; `sql/002_halfvec.sql` migrated the initial 5,000 float32 vectors to half precision. `sql/003_binary_index.sql` adds a binary HNSW index and changes the search function to rerank indexed candidates by cosine distance on the original vectors. `sql/004_fetch_ranked_records.sql` delays fetching full plots and metadata until after ranking. The catalog uses about 447 MB including its index, below the Free Plan's 500 MB limit. It enables RLS, grants read access to the public movie catalog, and defines read-only title and vector search functions. The route's gateway authentication is a separate backend responsibility.
+The database schema is in `sql/001_movies.sql`; `sql/002_halfvec.sql` migrated the initial 5,000 float32 vectors to half precision. `sql/003_binary_index.sql` adds a binary HNSW index and changes the search function to rerank indexed candidates by cosine distance on the original vectors. `sql/004_fetch_ranked_records.sql` delays fetching full plots and metadata until after ranking. `sql/005_person_lookup_index.sql` adds a GIN index on cast and director arrays so person-name lookups do not scan the entire catalog. The database uses about 462 MB including indexes, below the Free Plan's 500 MB limit. It enables RLS, grants read access to the public movie catalog, and defines read-only title and vector search functions. The route's gateway authentication is a separate backend responsibility.
 
 ## Reimport procedure
 
 The temporary import permission has been revoked. Reimport requires a new temporary token and an operator who can apply schema changes to the Supabase project:
+
+Install the optional import dependencies with `python -m pip install -e '.[data]'`. The chat uses the Supabase catalog directly, so generating these batches is only part of an import.
 
 1. Set `SUPABASE_PUBLISHABLE_KEY` locally, then run `python scripts/create_import_auth.py`. The command prints only the token hash; it keeps the token in ignored `data/import_auth.json` with restricted local permissions.
 2. Apply a temporary `INSERT` grant and RLS policy whose `WITH CHECK` compares the SHA-256 hash of the `x-import-token` HTTP request header with that printed hash. The policy must be limited to `anon` and `INSERT` on `public.movies`. Never put the raw token into SQL or Git.
