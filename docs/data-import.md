@@ -10,6 +10,8 @@ The database schema is in `sql/001_movies.sql`; `sql/002_halfvec.sql` migrated t
 
 The temporary import permission has been revoked. Reimport requires a new temporary token and an operator who can apply schema changes to the Supabase project:
 
+Install the optional import dependencies with `python -m pip install -e '.[data]'`. The chat uses the Supabase catalog directly, so generating these batches is only part of an import.
+
 1. Set `SUPABASE_PUBLISHABLE_KEY` locally, then run `python scripts/create_import_auth.py`. The command prints only the token hash; it keeps the token in ignored `data/import_auth.json` with restricted local permissions.
 2. Apply a temporary `INSERT` grant and RLS policy whose `WITH CHECK` compares the SHA-256 hash of the `x-import-token` HTTP request header with that printed hash. The policy must be limited to `anon` and `INSERT` on `public.movies`. Never put the raw token into SQL or Git.
 3. Run `python scripts/prepare_movie_import.py --limit 0 --batch-size 20` and `python scripts/upload_movie_batches.py`. The uploader checkpoints completed batches in `data/import_checkpoint.json` and uses `resolution=ignore-duplicates` so retries do not create duplicate movie IDs. A new selection or dataset revision requires a reviewed update strategy, since existing IDs are intentionally not overwritten. Delete the old checkpoint only when starting a genuinely new import selection.

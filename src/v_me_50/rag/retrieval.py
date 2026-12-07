@@ -45,7 +45,8 @@ class MovieRetriever:
             raise AmbiguousReference(intent.reference_title, matches)
         return matches[0]
 
-    def search(self, intent: Intent, *, reference: Movie | None, semantic_query: str | None = None) -> RetrievalResult:
+    def search(self, intent: Intent, *, reference: Movie | None, semantic_query: str | None = None,
+               exclude_movie_ids: frozenset[str] = frozenset()) -> RetrievalResult:
         filters = intent.hard_filters
         if filters.min_year and filters.max_year and filters.min_year > filters.max_year:
             raise InvalidRequest("Minimum year cannot exceed maximum year.")
@@ -59,10 +60,14 @@ class MovieRetriever:
             matching_ids = set.intersection(*(set(movie.movie_id for movie in rows) for rows in person_results))
             candidates = [movie for movie in person_results[0] if movie.movie_id in matching_ids]
         else:
-            candidates = self.repository.search(vector, filters, exclude_movie_id=excluded_id, limit=self.candidate_limit)
+            # Overfetch within the existing RPC window so earlier recommendations
+            # do not use up the candidate slots passed to the selector.
+            fetch_limit = min(100, self.candidate_limit + len(exclude_movie_ids))
+            candidates = self.repository.search(vector, filters, exclude_movie_id=excluded_id, limit=fetch_limit)
         unique: dict[str, Movie] = {}
         for movie in candidates:
-            if movie.movie_id != excluded_id and movie.movie_id not in unique and passes_filters(movie, filters):
+            if (movie.movie_id != excluded_id and movie.movie_id not in exclude_movie_ids
+                    and movie.movie_id not in unique and passes_filters(movie, filters)):
                 unique[movie.movie_id] = movie
             if len(unique) >= self.candidate_limit:
                 break

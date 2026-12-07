@@ -1,4 +1,4 @@
-import { ArrowRight, LoaderCircle, Sparkles } from "lucide-react";
+import { ArrowRight, Sparkles } from "lucide-react";
 import { useRef, useState } from "react";
 import type { FormEvent } from "react";
 
@@ -23,18 +23,10 @@ const prompts = [
 interface Props {
   query: string;
   setQuery: (value: string) => void;
-  loading: boolean;
   onSearch: (query: string) => void;
-  onCancel: () => void;
 }
 
-export function QueryForm({
-  query,
-  setQuery,
-  loading,
-  onSearch,
-  onCancel,
-}: Props) {
+export function QueryForm({ query, setQuery, onSearch }: Props) {
   const [validation, setValidation] = useState("");
   const input = useRef<HTMLTextAreaElement>(null);
   function submit(event: FormEvent) {
@@ -65,7 +57,6 @@ export function QueryForm({
           id="movie-query"
           ref={input}
           value={query}
-          disabled={loading}
           rows={3}
           onChange={(event) => {
             setQuery(event.target.value);
@@ -97,16 +88,9 @@ export function QueryForm({
           >
             {Array.from(query.trim()).length.toLocaleString()} / 1,000
           </span>
-          {loading ? (
-            <button type="button" className="search-button" onClick={onCancel}>
-              <LoaderCircle size={17} className="spin" />
-              Cancel search
-            </button>
-          ) : (
-            <button type="submit" className="search-button">
-              Find my movies <ArrowRight size={18} />
-            </button>
-          )}
+          <button type="submit" className="search-button">
+            Find my movies <ArrowRight size={18} />
+          </button>
         </div>
         {validation && (
           <p className="form-error" role="alert">
@@ -120,7 +104,6 @@ export function QueryForm({
           <button
             key={prompt.label}
             type="button"
-            disabled={loading}
             onClick={() => {
               setQuery(prompt.query);
               setValidation("");

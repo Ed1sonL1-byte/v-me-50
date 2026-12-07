@@ -64,6 +64,7 @@ FastAPI is selected for the backend, LangChain for RAG orchestration, React and 
 - [x] Implement a runnable FastAPI application factory and recommendation API contract.
 - [x] Configure DeepSeek V4.1 Flash locally and validate a direct RAG request through Supabase.
 - [x] Build the responsive web interface and configurable gateway API client.
+- [x] Connect multi-turn chat with persistent preferences within a session, new batches, posters, and match evidence.
 - [ ] Implement gateway authentication and connect its login/session endpoints.
 - [ ] Evaluate relevance, preference satisfaction, explanation faithfulness, and latency.
 - [ ] Prepare a reproducible demonstration and final project report.
@@ -85,7 +86,7 @@ FastAPI is selected for the backend, LangChain for RAG orchestration, React and 
 
 ## Current status
 
-The modular LangChain core, FastAPI application factory, Supabase movie catalog, and React frontend are implemented. All 92,374 movies and aligned BGE-M3 vectors are in Supabase; source files remain on Hugging Face. The frontend supports natural-language search, ranked results, plot evidence, cancellation, errors, and title clarification. Its separate sample preview uses explicitly labelled manual explanations. Local direct RAG requests using DeepSeek V4.1 Flash and Supabase return evidence-checked recommendations; named actor/director requests use catalog metadata before ranking. Gateway authentication, deployment, and frontend-to-backend integration remain pending. See [frontend setup](frontend/README.md), [backend integration](docs/backend-integration.md), and [project status](docs/project-status.md).
+The React chat calls FastAPI and LangChain for live recommendations. Follow-ups update preferences from earlier turns, and retrieval excludes films already recommended in the conversation. Result cards show available poster art, matched catalog facts, plot excerpts, and source links. Local and deployed backends retrieve movies and stored vectors from the same Supabase catalog. The shared deployment still needs gateway authentication. See [frontend setup](frontend/README.md) and [backend integration](docs/backend-integration.md).
 
 ## Local setup
 
@@ -98,7 +99,7 @@ Create the Python environment and install backend dependencies:
 ```sh
 python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install -e '.[server,data,test]'
+python -m pip install -e '.[server,test]'
 ```
 
 Install frontend dependencies:
@@ -110,7 +111,30 @@ npm ci
 
 For local configuration, copy the root `.env.example` to `.env` and `frontend/.env.example` to `frontend/.env` if those files do not already exist. Keep existing credentials and configuration. The frontend defaults work without a configuration file; health, API documentation, and the sample preview do not require model credentials.
 
-### Terminal 1: backend
+### Run the chat locally
+
+Fill in the project's Supabase URL, publishable key, and model settings in the root `.env`. Start the loopback API from the repository root.
+
+```sh
+source .venv/bin/activate
+set -a
+source .env
+set +a
+python scripts/local_chat_demo.py
+```
+
+The API listens on `127.0.0.1:8000` and uses a local identity for development. BGE-M3 encodes search queries on the backend. Movie records and vectors stay in Supabase. Continue with the [frontend](#terminal-2-frontend).
+
+To use [Ollama](https://ollama.com/) for language generation, start `OLLAMA_CONTEXT_LENGTH=16384 ollama serve` in another terminal. With the same Supabase environment loaded, run the following.
+
+```sh
+ollama pull qwen3:4b-instruct-2507-q4_K_M
+python scripts/local_chat_demo.py --ollama-port 11434
+```
+
+Ollama mode uses the same Supabase catalog.
+
+### Backend for gateway integration
 
 Run from the repository root:
 
@@ -123,15 +147,7 @@ python -m uvicorn v_me_50.app:create_app --factory --app-dir src --reload --host
 - API documentation: `http://127.0.0.1:8000/docs`
 - OpenAPI schema: `http://127.0.0.1:8000/openapi.json`
 
-The backend does not automatically load `.env`. The local `.env` contains the DeepSeek key and the Supabase publishable key; it is ignored by Git. For a new setup, fill it in from `.env.example`. Export it in the backend terminal **before** starting Uvicorn:
-
-```sh
-set -a
-source .env
-set +a
-```
-
-The example uses the official DeepSeek model ID `deepseek-flash`, its API URL, LangChain function calling, and non-thinking mode. The existing `OPENAI_*` variable names refer to the OpenAI-compatible client library, not an OpenAI account. The default recommendation route returns HTTP 503 until the gateway's verified authentication dependency is supplied, even with valid model credentials. `/health` confirms that the process is running; it does not mean authentication or the model is ready. See [backend integration](docs/backend-integration.md) for wiring the gateway dependency.
+Export the backend settings from `.env` before starting Uvicorn. The application factory requires the gateway's verified authentication dependency to serve recommendations. `/health` reports process liveness. See [backend integration](docs/backend-integration.md).
 
 ### Terminal 2: frontend
 
@@ -142,7 +158,7 @@ cd frontend
 npm run dev
 ```
 
-Open `http://127.0.0.1:5173` and click **See a sample** to inspect the interface. This explicitly labelled preview works without the backend. The development proxy forwards `/api` to `http://127.0.0.1:8000`; configure the real gateway and optional login/session endpoints using `frontend/.env.example`. Vite loads `frontend/.env` automatically; restart the frontend after changing configuration.
+Open [V Me 50 locally](http://127.0.0.1:5173/). Enter a movie request and use the chat input to refine it, or click **Show different movies** for a fresh batch. **Read the evidence** opens matching catalog fields, a plot excerpt, and the source. **See a sample** works without a running backend. The development proxy forwards `/api` to `http://127.0.0.1:8000`; configure the shared gateway and optional login/session endpoints using `frontend/.env.example`. Vite loads `frontend/.env` automatically; restart the frontend after changing configuration.
 
 Stop either service with `Ctrl+C` in its terminal. If port 5173 or 8000 is already in use, check for an existing development server and stop it before restarting.
 
@@ -161,4 +177,4 @@ npm test
 npm run build
 ```
 
-The frontend build is written to `frontend/dist/`. `npm run preview` serves that build locally, but does not provide the development `/api` proxy. The direct backend RAG pipeline has been validated with DeepSeek and Supabase; frontend recommendations still require the gateway's verified authentication integration.
+The frontend build is written to `frontend/dist/`. Use `npm run dev` locally for the `/api` proxy. The shared deployment needs to route `/api` through its gateway.

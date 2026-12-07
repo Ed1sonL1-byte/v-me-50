@@ -61,14 +61,25 @@ export function EvidenceDialog({
         )}
         <h3>Why it matches</h3>
         <p>{movie.explanation}</p>
-        <h3>Quoted evidence</h3>
+        {!!movie.matched_metadata?.length && (
+          <>
+            <h3>Matched movie details</h3>
+            <dl className="evidence-facts">
+              {movie.matched_metadata.map((fact) => (
+                <div key={`${fact.field}:${fact.value}`}>
+                  <dt>{fact.field}</dt>
+                  <dd>{fact.value}</dd>
+                </div>
+              ))}
+            </dl>
+          </>
+        )}
+        <h3>Plot excerpt</h3>
         <blockquote>“{movie.evidence_quote}”</blockquote>
-        <h3>Full source plot</h3>
-        <p className="full-plot">{movie.evidence}</p>
-        <p className="source-note">
-          The plot is a dataset source record. The explanation is an
-          interpretation of that record.
-        </p>
+        <details className="full-plot-details">
+          <summary>Full source plot</summary>
+          <p className="full-plot">{movie.evidence}</p>
+        </details>
         {source && (
           <a
             href={source}

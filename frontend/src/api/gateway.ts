@@ -1,6 +1,11 @@
 import { z } from "zod";
-import { candidateSchema, responseSchema, sessionSchema } from "./contracts";
-import type { ReferenceCandidate } from "./contracts";
+import {
+  candidateSchema,
+  chatResponseSchema,
+  responseSchema,
+  sessionSchema,
+} from "./contracts";
+import type { ChatRequest, ReferenceCandidate } from "./contracts";
 
 export interface GatewayConfig {
   baseUrl: string;
@@ -37,6 +42,21 @@ function httpError(status: number, body: unknown): GatewayError {
       "Your session cannot access recommendations. Please sign in again.",
       status,
     );
+  if (status === 404)
+    return new GatewayError(
+      "This conversation is unavailable. Start a new chat.",
+      status,
+    );
+  if (status === 410)
+    return new GatewayError(
+      "This conversation reached its limit. Start a new chat to keep exploring.",
+      status,
+    );
+  if (status === 409)
+    return new GatewayError(
+      typeof value === "string" ? value : "Retry this message in a moment.",
+      status,
+    );
   if (status === 422) {
     const ambiguous = z
       .object({ candidates: z.array(candidateSchema).min(1) })
@@ -66,7 +86,7 @@ function httpError(status: number, body: unknown): GatewayError {
     );
   if (status === 503)
     return new GatewayError(
-      "Live recommendations are unavailable right now. Try again later, or explore the sample.",
+      "Live recommendations are unavailable right now. Retry this message in a moment.",
       status,
     );
   return new GatewayError(
@@ -126,6 +146,16 @@ export function createGatewayClient(
   }
 
   return {
+    async chat(body: ChatRequest, signal: AbortSignal) {
+      const parsed = chatResponseSchema.safeParse(
+        await request("/v1/chat", signal, body),
+      );
+      if (!parsed.success)
+        throw new GatewayError(
+          "The chat response was incomplete. Retry this message.",
+        );
+      return parsed.data;
+    },
     async recommend(query: string, signal: AbortSignal) {
       const parsed = responseSchema.safeParse(
         await request("/v1/recommendations", signal, { query: query.trim() }),
