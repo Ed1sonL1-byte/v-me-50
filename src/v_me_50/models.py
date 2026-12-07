@@ -34,6 +34,13 @@ class PersonConstraint(BaseModel):
     name: str = Field(min_length=2, max_length=100)
     role: Literal["actor", "director", "either"] = "either"
 
+    @field_validator("name")
+    @classmethod
+    def catalog_name(cls, name: str) -> str:
+        if name.casefold() in {"stephen chow", "周星驰", "周星馳"}:
+            return "Stephen Chow"
+        return name
+
 
 class Intent(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
@@ -85,6 +92,11 @@ class Selection(BaseModel):
     recommendations: list[SelectedMovie] = Field(max_length=5)
 
 
+class MatchedMetadata(BaseModel):
+    field: Literal["Director", "Cast", "Release year", "Runtime"]
+    value: str
+
+
 class Recommendation(BaseModel):
     movie_id: str
     title: str
@@ -96,6 +108,8 @@ class Recommendation(BaseModel):
     evidence: str
     evidence_quote: str
     source_url: str | None
+    poster_url: str | None = None
+    matched_metadata: list[MatchedMetadata] = Field(default_factory=list)
 
 
 class RecommendationResponse(BaseModel):
