@@ -21,6 +21,7 @@ class ChatRequest(BaseModel):
     turn_id: UUID
     message: str | None = Field(default=None, min_length=3, max_length=1000)
     action: Literal["refine", "next_batch"] = "refine"
+    use_qwen_reranking: bool = False
 
     @model_validator(mode="after")
     def check_action(self) -> "ChatRequest":
@@ -39,7 +40,7 @@ class ChatResponse(RecommendationResponse):
 class TurnEngine(Protocol):
     def recommend_turn(self, message: str | None, *, previous: Intent | None = None,
                        shown_movie_ids: frozenset[str] = frozenset(),
-                       max_results: int = 5) -> RecommendationTurn: ...
+                       max_results: int = 5, use_qwen_reranking: bool = False) -> RecommendationTurn: ...
 
 
 @dataclass
@@ -102,6 +103,7 @@ class ConversationService:
             turn = self.engine.recommend_turn(
                 body.message, previous=session.intent,
                 shown_movie_ids=frozenset(session.shown_movie_ids), max_results=min(3, remaining_movies),
+                use_qwen_reranking=body.use_qwen_reranking,
             )
             self.enrich(turn.response)
             response = ChatResponse(session_id=session.session_id, intent=turn.intent, **turn.response.model_dump())

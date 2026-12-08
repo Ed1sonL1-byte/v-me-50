@@ -38,6 +38,31 @@ For a local application exposing health and OpenAPI, run `uvicorn v_me_50.app:cr
 {"query": "Like Interstellar, but more focused on family relationships"}
 ```
 
+Both recommendation and chat requests accept `use_qwen_reranking`, defaulting to `false`.
+When enabled, BGE-M3 still retrieves the candidate shortlist (20 by default). Qwen encodes
+the active semantic query and those candidate plots, compares normalized vectors in its
+own embedding space, and reorders the candidates before LLM selection. The database
+continues to store the existing BGE-M3 vectors. The selected recommendations still pass
+the existing movie-ID and plot-quote checks.
+
+The optional encoder is `Qwen/Qwen3-Embedding-0.6B`, pinned to revision
+`97b0c614be4d77ee51c0cef4e5f07c00f9eb65b3`. Set `QWEN_RERANK_MODEL` to use a local
+copy of that model. It loads on the first opted-in request and is reused. A bounded
+in-memory cache holds 256 plot vectors, keyed by movie ID and plot hash. Model calls
+are serialized within each process. A reranking failure returns the existing safe 503
+response, allowing the user to retry or send another request with the option disabled.
+Set `HF_HOME` to the intended model-cache drive before starting the backend.
+
+For example, a chat request can include:
+
+```json
+{"turn_id": "6ee6273d-dc97-44e6-891c-883fe904de35", "message": "Family reunion movies", "use_qwen_reranking": true}
+```
+
+The flag is selected per turn and also applies to `next_batch`. Retries preserve the
+original turn ID and mode. Qwen can reorder only the retrieved shortlist. Its effect
+on final recommendations and response time needs evaluation on the deployed hardware.
+
 It returns `recommendations[]` with `movie_id`, `title`, `year`, `genres`, `explanation`, `evidence` (the source plot), `evidence_quote` (an excerpt verified to occur in that plot), and `source_url`, plus `reference_movie_id` when relevant. Results may be empty when no movie satisfies the hard constraints or no model selection passes evidence validation. Backend and gateway teams can add request IDs, rate limiting, and telemetry without changing the RAG logic.
 
 | HTTP status | Meaning |

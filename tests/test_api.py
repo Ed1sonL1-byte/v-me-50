@@ -13,6 +13,46 @@ class StubEngine:
         return RecommendationResponse(recommendations=[], message="No candidates")
 
 
+def test_optional_qwen_flag_reaches_one_shot_engine():
+    class Engine:
+        def recommend(self, query, *, use_qwen_reranking=False):
+            assert query == 'Family drama'
+            assert use_qwen_reranking is True
+            return RecommendationResponse(recommendations=[])
+
+    from v_me_50.api.application import create_app
+    with TestClient(create_app(engine=Engine(), verified_user=lambda: 'user')) as client:
+        response = client.post('/v1/recommendations', json={'query': 'Family drama', 'use_qwen_reranking': True})
+    assert response.status_code == 200
+
+
+def test_chat_opt_in_and_cached_retry_keep_the_selected_mode():
+    from uuid import uuid4
+    from v_me_50.api.application import create_app
+    from v_me_50.models import Intent
+    from v_me_50.rag.pipeline import RecommendationTurn
+
+    calls = []
+
+    class Engine:
+        def recommend_turn(self, message, **kwargs):
+            calls.append(kwargs)
+            return RecommendationTurn(Intent(semantic_query='Family drama'), RecommendationResponse(recommendations=[]))
+
+    body = {'turn_id': str(uuid4()), 'message': 'Family drama', 'use_qwen_reranking': True}
+    with TestClient(create_app(engine=Engine(), verified_user=lambda: 'user')) as client:
+        first = client.post('/v1/chat', json=body)
+        assert first.status_code == 200
+        assert client.post('/v1/chat', json=body).json() == first.json()
+        changed = {**body, 'use_qwen_reranking': False}
+        assert client.post('/v1/chat', json=changed).status_code == 409
+        following = client.post('/v1/chat', json={
+            'turn_id': str(uuid4()), 'session_id': first.json()['session_id'], 'action': 'next_batch',
+        })
+        assert following.status_code == 200
+    assert [call['use_qwen_reranking'] for call in calls] == [True, False]
+
+
 def test_route_uses_verified_principal_dependency():
     app = FastAPI()
 

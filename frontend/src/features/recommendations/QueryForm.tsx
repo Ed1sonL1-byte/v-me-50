@@ -1,6 +1,7 @@
 import { ArrowRight, Sparkles } from "lucide-react";
 import { useRef, useState } from "react";
 import type { FormEvent } from "react";
+import { RerankingOption } from "./RerankingOption";
 
 const prompts = [
   {
@@ -24,9 +25,11 @@ interface Props {
   query: string;
   setQuery: (value: string) => void;
   onSearch: (query: string) => void;
+  useQwenReranking: boolean;
+  setUseQwenReranking: (checked: boolean) => void;
 }
 
-export function QueryForm({ query, setQuery, onSearch }: Props) {
+export function QueryForm({ query, setQuery, onSearch, useQwenReranking, setUseQwenReranking }: Props) {
   const [validation, setValidation] = useState("");
   const input = useRef<HTMLTextAreaElement>(null);
   function submit(event: FormEvent) {
@@ -92,6 +95,7 @@ export function QueryForm({ query, setQuery, onSearch }: Props) {
             Find my movies <ArrowRight size={18} />
           </button>
         </div>
+        <RerankingOption checked={useQwenReranking} onChange={setUseQwenReranking} />
         {validation && (
           <p className="form-error" role="alert">
             {validation}

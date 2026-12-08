@@ -11,6 +11,14 @@ const response = (data: unknown, status = 200) =>
   });
 
 describe("gateway contract", () => {
+  it("forwards the optional Qwen mode on one-shot recommendations", async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(response(sampleResponse));
+    await createGatewayClient({ baseUrl: "/api" }, fetcher).recommend("Family", signal(), true);
+    expect(fetcher).toHaveBeenCalledWith("/api/v1/recommendations", expect.objectContaining({
+      body: JSON.stringify({ query: "Family", use_qwen_reranking: true }),
+    }));
+  });
+
   it("sends only the trimmed raw query and the gateway session cookie", async () => {
     const fetcher = vi
       .fn<typeof fetch>()

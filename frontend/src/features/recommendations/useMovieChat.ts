@@ -16,6 +16,7 @@ export type ChatTurn = Turn &
 
 export function useMovieChat() {
   const [turns, setTurns] = useState<ChatTurn[]>([]);
+  const [useQwenReranking, setUseQwenReranking] = useState(false);
   const active = useRef<AbortController | null>(null);
   const session = turns
     .filter((turn) => turn.status === "done")
@@ -78,6 +79,7 @@ export function useMovieChat() {
         session_id: session?.session_id,
         action: "refine",
         message,
+        use_qwen_reranking: useQwenReranking,
       },
       message,
     });
@@ -90,6 +92,7 @@ export function useMovieChat() {
         turn_id: crypto.randomUUID(),
         session_id: session.session_id,
         action: "next_batch",
+        use_qwen_reranking: useQwenReranking,
       },
       message: "Show different movies",
     });
@@ -131,6 +134,7 @@ export function useMovieChat() {
     active.current?.abort();
     active.current = null;
     setTurns([]);
+    setUseQwenReranking(false);
   }
 
   return {
@@ -139,6 +143,8 @@ export function useMovieChat() {
     pending,
     awaitingRetry,
     expired,
+    useQwenReranking,
+    setUseQwenReranking,
     send,
     more,
     retry,

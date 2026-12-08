@@ -63,7 +63,11 @@ export const chatResponseSchema = responseSchema.extend({
   intent: intentSchema,
 });
 
-export type ChatRequest = { turn_id: string; session_id?: string } & (
+export type ChatRequest = {
+  turn_id: string;
+  session_id?: string;
+  use_qwen_reranking?: boolean;
+} & (
   | { action: "refine"; message: string }
   | { action: "next_batch"; session_id: string }
 );

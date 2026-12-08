@@ -102,7 +102,7 @@ export function createGatewayClient(
   const endpoint = (path: string) =>
     `${config.baseUrl.replace(/\/$/, "")}/${path.replace(/^\//, "")}`;
 
-  async function request(path: string, signal: AbortSignal, body?: object) {
+  async function request(path: string, signal: AbortSignal, body?: object, timeoutMs = 120_000) {
     const controller = new AbortController();
     let timedOut = false;
     const abort = () => controller.abort();
@@ -111,7 +111,7 @@ export function createGatewayClient(
     const timeout = setTimeout(() => {
       timedOut = true;
       abort();
-    }, 120_000);
+    }, timeoutMs);
     try {
       const response = await fetcher(endpoint(path), {
         method: body ? "POST" : "GET",
@@ -148,7 +148,7 @@ export function createGatewayClient(
   return {
     async chat(body: ChatRequest, signal: AbortSignal) {
       const parsed = chatResponseSchema.safeParse(
-        await request("/v1/chat", signal, body),
+        await request("/v1/chat", signal, body, body.use_qwen_reranking ? 600_000 : 120_000),
       );
       if (!parsed.success)
         throw new GatewayError(
@@ -156,9 +156,12 @@ export function createGatewayClient(
         );
       return parsed.data;
     },
-    async recommend(query: string, signal: AbortSignal) {
+    async recommend(query: string, signal: AbortSignal, useQwenReranking = false) {
       const parsed = responseSchema.safeParse(
-        await request("/v1/recommendations", signal, { query: query.trim() }),
+        await request("/v1/recommendations", signal, {
+          query: query.trim(),
+          ...(useQwenReranking ? { use_qwen_reranking: true } : {}),
+        }, useQwenReranking ? 600_000 : 120_000),
       );
       if (!parsed.success)
         throw new GatewayError(

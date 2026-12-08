@@ -9,6 +9,7 @@ import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import type { MovieIntent, Recommendation } from "../../api/contracts";
 import { EvidenceDialog } from "./EvidenceDialog";
+import { RerankingOption } from "./RerankingOption";
 import { RecommendationCard } from "./RecommendationCard";
 import type { ChatTurn, useMovieChat } from "./useMovieChat";
 import "./movie-chat.css";
@@ -76,6 +77,9 @@ export function MovieChat({ chat }: { chat: MovieChatState }) {
                 <div className="chat-user">
                   <span>You</span>
                   <p>{turn.message}</p>
+                  {turn.request.use_qwen_reranking && (
+                    <small>Qwen reranking enabled</small>
+                  )}
                 </div>
                 <div className="chat-assistant">
                   <div className="chat-assistant-label">
@@ -113,6 +117,11 @@ export function MovieChat({ chat }: { chat: MovieChatState }) {
               }}
               disabled={chat.expired}
               aria-invalid={length > 1000}
+            />
+            <RerankingOption
+              checked={chat.useQwenReranking}
+              onChange={chat.setUseQwenReranking}
+              disabled={locked}
             />
             <div className="chat-composer-actions">
               <button

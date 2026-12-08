@@ -26,8 +26,12 @@ class QueryEmbedder(Protocol):
     def embed_query(self, text: str) -> list[float]: ...
 
 
+class CandidateReranker(Protocol):
+    def rerank(self, query: str, candidates: list[Movie]) -> list[Movie]: ...
+
+
 class RecommendationService(Protocol):
-    def recommend(self, request: str) -> RecommendationResponse: ...
+    def recommend(self, request: str, *, use_qwen_reranking: bool = False) -> RecommendationResponse: ...
 
 
 class StructuredChatModel(Protocol):
