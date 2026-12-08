@@ -27,6 +27,8 @@ output/playwright/
 .playwright-cli/
 
 # Local data, indexes, and logs
+.cache/
+.local-tools/
 data/
 indexes/
 *.log

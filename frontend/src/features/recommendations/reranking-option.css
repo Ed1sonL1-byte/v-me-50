@@ -1,0 +1,96 @@
+/* Shared opt-in control on the initial request and conversation composer. */
+.qwen-reranking-option {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: fit-content;
+  gap: 8px;
+  margin: 8px 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 24px;
+  cursor: pointer;
+}
+
+.search-panel .qwen-reranking-option {
+  margin: -4px 12px 12px auto;
+}
+
+.qwen-reranking-option input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.qwen-reranking-switch {
+  position: relative;
+  flex-shrink: 0;
+  width: 30px;
+  height: 17px;
+  border: 1px solid #c9cfc3;
+  border-radius: 20px;
+  background: #e3e6dc;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.qwen-reranking-switch::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #fdfbf6;
+  box-shadow: 0 1px 2px #263d3526;
+  transition: transform 0.15s;
+}
+
+.qwen-reranking-option input:checked + .qwen-reranking-switch {
+  border-color: var(--ink);
+  background: var(--ink);
+}
+
+.qwen-reranking-option input:checked + .qwen-reranking-switch::after {
+  transform: translateX(13px);
+}
+
+.qwen-reranking-option input:focus-visible + .qwen-reranking-switch {
+  outline: 2px solid var(--orange);
+  outline-offset: 3px;
+}
+
+.qwen-reranking-option:has(input:disabled) {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.qwen-reranking-tooltip {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 8px);
+  z-index: 5;
+  width: min(260px, calc(100vw - 90px));
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--ink);
+  color: var(--paper);
+  box-shadow: 0 4px 14px #263d3526;
+  font-size: 11px;
+  line-height: 1.5;
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.qwen-reranking-option:hover .qwen-reranking-tooltip,
+.qwen-reranking-option input:focus-visible ~ .qwen-reranking-tooltip {
+  visibility: visible;
+  opacity: 1;
+  pointer-events: auto;
+}

@@ -33,16 +33,19 @@ class LazyRecommendationService:
         self._lock = Lock()
         self._closed = False
 
-    def recommend(self, request: str) -> RecommendationResponse:
+    def recommend(self, request: str, *, use_qwen_reranking: bool = False) -> RecommendationResponse:
+        if use_qwen_reranking:
+            return self._get_engine().recommend(request, use_qwen_reranking=True)
         return self._get_engine().recommend(request)
 
     def recommend_turn(self, message: str | None, *, previous: Intent | None = None,
                        shown_movie_ids: frozenset[str] = frozenset(),
-                       max_results: int = 5) -> RecommendationTurn:
+                       max_results: int = 5, use_qwen_reranking: bool = False) -> RecommendationTurn:
         recommend_turn = getattr(self._get_engine(), "recommend_turn", None)
         if recommend_turn is None:
             raise ConfigurationError("The recommendation engine does not support conversation turns.")
-        return recommend_turn(message, previous=previous, shown_movie_ids=shown_movie_ids, max_results=max_results)
+        return recommend_turn(message, previous=previous, shown_movie_ids=shown_movie_ids,
+                              max_results=max_results, use_qwen_reranking=use_qwen_reranking)
 
     def _get_engine(self) -> RecommendationService:
         with self._lock:

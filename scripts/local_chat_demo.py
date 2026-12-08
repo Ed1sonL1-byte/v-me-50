@@ -30,7 +30,7 @@ def main() -> None:
         )
 
     allowed_origins = {f"http://{host}:{port}" for host in ("localhost", "127.0.0.1")
-                       for port in (5173, args.port)}
+                       for port in (5173, 5174, args.port)}
 
     def local_user(request: Request) -> str:
         origin = request.headers.get("origin")

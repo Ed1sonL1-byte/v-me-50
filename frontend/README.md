@@ -29,6 +29,13 @@ Production must serve the built files and route `/api` through the real gateway.
 
 Ambiguous-title choices append the chosen title and year to the failed message. The chat allows retrying the latest request and keeps earlier successful replies visible. **New chat** opens a fresh conversation. Reloading the page clears the displayed conversation.
 
+The **Use Qwen reranking** checkbox is off by default and appears on both the initial
+search and follow-up composer. Its note explains that reranking may take longer,
+especially on first use. Each request carries `use_qwen_reranking`; retries preserve
+the failed request's mode, and **New chat** resets the option. The client waits up to
+ten minutes for opted-in requests and two minutes otherwise. The deployed gateway's
+upstream timeout must also accommodate reranking.
+
 ## Sample preview and attribution
 
 “See a sample” shows the three catalog movies from the [September 27 retrieval inspection](../docs/retrieval-check.md) with manually written explanations. Live cards use a portrait image associated with the movie's Wikipedia article when available. Missing images use a placeholder.

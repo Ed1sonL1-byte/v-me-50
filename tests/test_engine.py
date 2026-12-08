@@ -43,6 +43,43 @@ class FakeRepository:
         return [m for m in self.candidates if m.movie_id != exclude_movie_id][:limit]
 
 
+def test_qwen_reranking_is_opt_in_and_runs_before_selection():
+    class Reranker:
+        def __init__(self):
+            self.calls = []
+
+        def rerank(self, query, candidates):
+            self.calls.append((query, [movie.movie_id for movie in candidates]))
+            return list(reversed(candidates))
+
+    reranker = Reranker()
+    llm = FakeLLM(Intent(semantic_query='Family reunion'), Selection(recommendations=[]))
+    engine = RecommendationEngine(llm=llm, embedder=FakeEmbedder(),
+                                  repository=FakeRepository([movie('Q1', 'First film'), movie('Q2', 'Second film')]),
+                                  reranker=reranker)
+    engine.recommend('Find family movies')
+    assert not reranker.calls
+    engine.recommend('Find family movies', use_qwen_reranking=True)
+    assert reranker.calls == [('Family reunion', ['Q1', 'Q2'])]
+    prompt = llm.calls[-1][1]
+    assert prompt.index('Second film') < prompt.index('First film')
+
+
+def test_next_batch_qwen_reranking_uses_active_intent_and_excludes_shown_movies():
+    class Reranker:
+        def rerank(self, query, candidates):
+            assert query == 'Family reunion'
+            assert [movie.movie_id for movie in candidates] == ['Q2']
+            return candidates
+
+    intent = Intent(semantic_query='Family reunion')
+    llm = FakeLLM(intent, Selection(recommendations=[]))
+    engine = RecommendationEngine(llm=llm, embedder=FakeEmbedder(),
+                                  repository=FakeRepository([movie('Q1', 'Shown'), movie('Q2', 'New')]),
+                                  reranker=Reranker())
+    engine.recommend_turn(None, previous=intent, shown_movie_ids=frozenset({'Q1'}), use_qwen_reranking=True)
+
+
 def movie(movie_id, title, genres=None, year=2010, runtime=100):
     return Movie(
         movie_id=movie_id,

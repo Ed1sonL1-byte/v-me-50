@@ -16,6 +16,7 @@ class RecommendationRequest(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
     query: str = Field(min_length=3, max_length=1000)
+    use_qwen_reranking: bool = False
 
 
 def recommendation_router(engine: RecommendationService, verified_user: Callable,
@@ -25,7 +26,10 @@ def recommendation_router(engine: RecommendationService, verified_user: Callable
 
     @router.post("/recommendations", response_model=RecommendationResponse)
     def recommend(body: RecommendationRequest, user_id: str = Depends(verified_user)) -> RecommendationResponse:
-        return handle_recommendation(user_id, lambda: engine.recommend(body.query))
+        return handle_recommendation(user_id, lambda: (
+            engine.recommend(body.query, use_qwen_reranking=True)
+            if body.use_qwen_reranking else engine.recommend(body.query)
+        ))
 
     if conversation is not None:
         @router.post("/chat", response_model=ChatResponse)

@@ -94,6 +94,8 @@ export function App() {
             <QueryForm
               query={query}
               setQuery={setQuery}
+              useQwenReranking={chat.useQwenReranking}
+              setUseQwenReranking={chat.setUseQwenReranking}
               onSearch={(value) => {
                 setShowPreview(false);
                 setQuery("");

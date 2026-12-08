@@ -2,6 +2,7 @@
 
 from .adapters.embeddings import BGEM3QueryEmbedder
 from .adapters.llm import OpenAIChatModel
+from .adapters.reranking import QwenCandidateReranker
 from .adapters.supabase import SupabaseMovieRepository
 from .errors import ConfigurationError, ModelUnavailable
 from .rag.answer import ChatReplyWriter
@@ -35,10 +36,12 @@ def create_engine(settings: RetrievalSettings | None = None,
     try:
         llm = OpenAIChatModel(llm_settings)
         retriever = create_retriever(settings)
+        reranker = QwenCandidateReranker(settings.qwen_rerank_model)
         return RecommendationEngine(
             llm=llm, embedder=retriever.embedder, repository=retriever.repository,
-            candidate_limit=settings.candidate_limit, closers=(retriever.close, llm.close),
+            candidate_limit=settings.candidate_limit, closers=(retriever.close, llm.close, reranker.close),
             reply_writer=ChatReplyWriter(llm),
+            reranker=reranker,
         )
     except Exception as exc:
         if llm is not None:

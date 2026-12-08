@@ -19,6 +19,7 @@ class RetrievalSettings(BaseModel):
     supabase_url: AnyHttpUrl
     supabase_publishable_key: SecretStr
     embedding_model: str = "BAAI/bge-m3"
+    qwen_rerank_model: str = Field(default="Qwen/Qwen3-Embedding-0.6B", min_length=1)
     candidate_limit: int = Field(default=20, ge=1, le=100)
     timeout_seconds: float = Field(default=30, gt=0, le=120)
 
@@ -31,6 +32,7 @@ class RetrievalSettings(BaseModel):
                 supabase_url=env["SUPABASE_URL"],
                 supabase_publishable_key=SecretStr(env["SUPABASE_PUBLISHABLE_KEY"]),
                 embedding_model=env.get("EMBEDDING_MODEL", "BAAI/bge-m3"),
+                qwen_rerank_model=env.get("QWEN_RERANK_MODEL", "Qwen/Qwen3-Embedding-0.6B"),
                 candidate_limit=env.get("RAG_CANDIDATE_LIMIT", "20"),
                 timeout_seconds=env.get("RETRIEVAL_TIMEOUT_SECONDS", "30"),
             )
