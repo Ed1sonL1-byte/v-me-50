@@ -48,7 +48,10 @@ export function RecommendationCard({
             ))}
           </ul>
         )}
-        <p className="movie-explanation">{movie.explanation}</p>
+        <p className="movie-explanation">
+          <strong>Why it fits</strong>{" "}
+          {movie.explanation}
+        </p>
         <div className="movie-actions">
           <button onClick={() => onEvidence(movie)}>
             <BookOpen size={15} />

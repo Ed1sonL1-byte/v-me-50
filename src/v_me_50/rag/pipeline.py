@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from ..errors import ConfigurationError, InvalidRequest
 from ..models import Intent, RecommendationResponse
 from ..ports import MovieRepository, QueryEmbedder, StructuredChatModel
+from .answer import ChatReplyWriter
 from .intent import IntentParser
 from .query import ReferenceQueryBuilder
 from .refinement import IntentRefiner
@@ -21,21 +22,32 @@ class RecommendationTurn:
 
 class RecommendationEngine:
     def __init__(self, *, llm: StructuredChatModel, embedder: QueryEmbedder, repository: MovieRepository,
-                 candidate_limit: int = 20, closers: Sequence[Callable[[], None]] = ()):
+                 candidate_limit: int = 20, closers: Sequence[Callable[[], None]] = (),
+                 reply_writer: ChatReplyWriter | None = None):
         self.intent_parser = IntentParser(llm)
         self.refiner = IntentRefiner(llm)
         self.query_builder = ReferenceQueryBuilder(llm)
         self.retriever = MovieRetriever(embedder=embedder, repository=repository, candidate_limit=candidate_limit)
         self.selector = RecommendationSelector(llm)
+        self.reply_writer = reply_writer
         self._closers = tuple(closers)
         self._closed = False
 
     def recommend(self, request: str) -> RecommendationResponse:
-        return self.recommend_turn(request).response
+        return self._recommend_turn(request).response
 
     def recommend_turn(self, message: str | None, *, previous: Intent | None = None,
                        shown_movie_ids: frozenset[str] = frozenset(),
                        max_results: int = 5) -> RecommendationTurn:
+        turn = self._recommend_turn(
+            message, previous=previous, shown_movie_ids=shown_movie_ids, max_results=max_results,
+        )
+        if self.reply_writer and turn.response.recommendations:
+            turn.response.answer = self.reply_writer.write(message, turn.intent, turn.response.recommendations)
+        return turn
+
+    def _recommend_turn(self, message: str | None, *, previous: Intent | None = None,
+                        shown_movie_ids: frozenset[str] = frozenset(), max_results: int = 5) -> RecommendationTurn:
         if self._closed:
             raise ConfigurationError("The recommendation engine has shut down.")
         request = message.strip() if message is not None else ""

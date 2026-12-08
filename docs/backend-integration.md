@@ -61,7 +61,7 @@ If a title is ambiguous, the frontend can ask the user to include its release ye
 }
 ```
 
-The response includes `session_id`, the active `intent`, and up to three recommendations. Each recommendation includes `matched_metadata` and `poster_url` when available. For follow-ups, send the returned `session_id` and a fresh `turn_id` with `action: "refine"` and a `message`. For another batch, use `action: "next_batch"` with the two IDs and omit `message`. The server keeps preferences and filters out previously returned movie IDs. Resend the same turn ID and body to retry the latest request safely.
+The response includes `session_id`, the active `intent`, and up to three recommendations. When available, `answer` contains a short conversational reply. Each recommendation includes an `explanation` tied to the user's preferences, verified `evidence_quote`, and any available `matched_metadata` and `poster_url`. For follow-ups, send the returned `session_id` and a fresh `turn_id` with `action: "refine"` and a `message`. For another batch, use `action: "next_batch"` with the two IDs and omit `message`. The server keeps preferences and filters out previously returned movie IDs. Resend the same turn ID and body to retry the latest request safely.
 
 Sessions are scoped to the verified user and kept in the API process for up to one hour of inactivity, with limits of 256 active sessions and 75 turns or shown films per session. A restart clears sessions. Use one worker for the demo and a shared session store before scaling to multiple workers. The chat can return 404 for an unavailable session, 409 for a conflicting turn, 410 when the conversation reaches its limit, and 429 when the session pool is full.
 

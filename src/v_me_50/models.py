@@ -89,7 +89,7 @@ class SelectedMovie(BaseModel):
 
 
 class Selection(BaseModel):
-    recommendations: list[SelectedMovie] = Field(max_length=5)
+    recommendations: list[SelectedMovie]
 
 
 class MatchedMetadata(BaseModel):
@@ -116,3 +116,4 @@ class RecommendationResponse(BaseModel):
     recommendations: list[Recommendation]
     reference_movie_id: str | None = None
     message: str | None = None
+    answer: str | None = None

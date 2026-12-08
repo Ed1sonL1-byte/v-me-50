@@ -210,13 +210,21 @@ function TurnReply({
     );
   }
   if (turn.status !== "done") return null;
-  const { recommendations, message } = turn.response;
+  const { recommendations, answer, message } = turn.response;
+  const firstPick = recommendations[0];
+  const reply =
+    (firstPick && answer?.trim()) ||
+    message ||
+    (firstPick
+      ? `I’d start with ${firstPick.title}. ${firstPick.explanation}`
+      : "I couldn’t find a match. Try adjusting one of your preferences.");
   return (
     <>
-      <p className="chat-result-label" role={latest ? "status" : undefined}>
-        {message ||
-          `${recommendations.length} ${recommendations.length === 1 ? "movie" : "movies"}`}
-      </p>
+      <div className="chat-answer" role={latest ? "status" : undefined}>
+        {reply.split(/\n\s*\n/).map((paragraph, index) => (
+          <p key={index}>{paragraph}</p>
+        ))}
+      </div>
       {recommendations.length > 0 && (
         <div className="chat-movie-grid">
           {recommendations.map((movie) => (

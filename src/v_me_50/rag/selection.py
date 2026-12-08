@@ -58,7 +58,7 @@ class RecommendationSelector:
         })
         result: list[Recommendation] = []
         seen: set[str] = set()
-        for selected in chosen.recommendations:
+        for selected in chosen.recommendations[:len(context)]:
             movie = unique.get(selected.movie_id)
             if movie is None or movie.movie_id not in listed_ids or movie.movie_id in seen:
                 continue

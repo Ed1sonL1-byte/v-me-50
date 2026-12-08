@@ -21,6 +21,7 @@ export const responseSchema = z.object({
   recommendations: z.array(recommendationSchema).max(5),
   reference_movie_id: z.string().nullable().optional(),
   message: z.string().nullable().optional(),
+  answer: z.string().nullable().optional(),
 });
 
 export const candidateSchema = z.object({
