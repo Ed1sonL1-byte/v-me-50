@@ -216,13 +216,15 @@ function TurnReply({
     (firstPick && answer?.trim()) ||
     message ||
     (firstPick
-      ? `I’d start with ${firstPick.title}. Here’s why it fits your request.`
+      ? `I’d start with ${firstPick.title}. ${firstPick.explanation}`
       : "I couldn’t find a match. Try adjusting one of your preferences.");
   return (
     <>
-      <p className="chat-answer" role={latest ? "status" : undefined}>
-        {reply}
-      </p>
+      <div className="chat-answer" role={latest ? "status" : undefined}>
+        {reply.split(/\n\s*\n/).map((paragraph, index) => (
+          <p key={index}>{paragraph}</p>
+        ))}
+      </div>
       {recommendations.length > 0 && (
         <div className="chat-movie-grid">
           {recommendations.map((movie) => (

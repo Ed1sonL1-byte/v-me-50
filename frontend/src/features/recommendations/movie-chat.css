@@ -106,12 +106,17 @@
 }
 .chat-answer {
   margin: 9px 0 14px;
-  max-width: 65ch;
+  max-width: 74ch;
   color: var(--ink);
   font-size: 14px;
   line-height: 1.6;
-  white-space: pre-line;
   overflow-wrap: anywhere;
+}
+.chat-answer p {
+  white-space: pre-line;
+}
+.chat-answer p + p {
+  margin-top: 10px;
 }
 .chat-notice p {
   margin: 8px 0 10px;
